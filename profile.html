@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Setup Your Profile{% endblock %}
+{% block content %}
+<style>
+.profile-wrap{min-height:calc(100vh - 62px);display:grid;grid-template-columns:380px 1fr;}
+.profile-left{padding:48px 36px;border-right:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;}
+.profile-right{padding:48px 36px;overflow-y:auto;background:var(--surf);}
+.step-indicator{display:flex;gap:8px;margin-bottom:36px;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);}
+.step-dot.active{background:var(--p);width:24px;border-radius:4px;}
+.section-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--p);margin:24px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:1px;}
+.radio-group{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.radio-btn{padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surf2);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.radio-btn.sel,.radio-btn:hover{border-color:var(--p);color:var(--p);background:rgba(139,92,246,.1);}
+.preview-box{background:var(--surf2);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:20px;}
+.preview-avatar{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--p),var(--p2));display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:14px;}
+.preview-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:4px;}
+.preview-sub{font-size:13px;color:var(--muted);}
+.feature-list{display:flex;flex-direction:column;gap:10px;margin-top:24px;}
+.feature-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted);}
+.feature-item::before{content:'✓';color:var(--p4);font-weight:700;flex-shrink:0;}
+@media(max-width:900px){.profile-wrap{grid-template-columns:1fr;}.profile-right{display:none;}}
+</style>
+
+<div class="profile-wrap">
+  <div class="profile-left">
+    <div class="step-indicator">
+      <div class="step-dot active"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+    </div>
+
+    <div class="eyebrow">Step 1 of 2</div>
+    <h1 class="page-title">Tell us about <span>yourself</span></h1>
+    <p class="page-sub">Fill in your details so our AI can build a personalized career plan just for you.</p>
+
+    <form method="POST" action="/profile">
+      <div class="section-title">👤 Personal Info</div>
+      <div class="grid2" style="gap:12px;margin-bottom:12px;">
+        <div class="form-group" style="margin:0;"><label class="form-label">Full Name *</label><input name="name" placeholder="Sanjana Sahu" required></div>
+        <div class="form-group" style="margin:0;"><label class="form-label">Age</label><input name="age" type="number" placeholder="20"></div>
+      </div>
+      <div class="grid2" style="gap:12px;margin-bottom:12px;">
+        <div class="form-group" style="margin:0;"><label class="form-label">Year / Class *</label>
+          <select name="class_year">
+            <option>1st Year</option><option>2nd Year</option><option selected>3rd Year</option><option>4th Year</option><option>Fresher/Graduate</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin:0;"><label class="form-label">City / Location *</label><input name="location" placeholder="Mumbai, Pune, Bhopal..."></div>
+      </div>
+      <div class="form-group"><label class="form-label">College Name</label><input name="college" placeholder="XYZ College of Engineering"></div>
+      <div class="form-group"><label class="form-label">Branch / Stream *</label><input name="branch" placeholder="Computer Science, Electronics, MBA..."></div>
+
+      <div class="section-title">🎯 Career Details</div>
+      <div class="form-group"><label class="form-label">Career Goal / Dream Job *</label><input name="career_goal" placeholder="AI Engineer, Data Scientist, Full Stack Dev, MBA..." required></div>
+      <div class="form-group"><label class="form-label">Current Skills (comma separated) *</label><textarea name="skills" placeholder="Python, HTML, SQL, Communication, Leadership..." required></textarea></div>
+      <div class="form-group"><label class="form-label">Interests / Hobbies</label><input name="interests" placeholder="Machine Learning, Gaming, Finance, Design..."></div>
+
+      <div class="section-title">💼 Work Preference</div>
+      <div class="form-group">
+        <label class="form-label">Internship Type Preference</label>
+        <div class="radio-group">
+          <div class="radio-btn sel" onclick="setPref(this,'wfh')">🏠 Work From Home</div>
+          <div class="radio-btn" onclick="setPref(this,'office')">🏢 Office / On-site</div>
+          <div class="radio-btn" onclick="setPref(this,'both')">⚡ Both</div>
+        </div>
+        <input type="hidden" name="work_pref" id="work_pref" value="wfh">
+      </div>
+
+      <button type="submit" class="btn btn-p" style="width:100%;justify-content:center;margin-top:8px;font-size:15px;padding:14px;">
+        🚀 Build My Career Plan
+      </button>
+    </form>
+  </div>
+
+  <div class="profile-right">
+    <div style="max-width:420px;margin:0 auto;">
+      <div class="preview-box">
+        <div class="preview-avatar">🎓</div>
+        <div class="preview-name">Your Profile</div>
+        <div class="preview-sub">Will be used to personalize all AI features</div>
+      </div>
+
+      <div style="font-family:'Syne',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;">What you'll get:</div>
+      <div class="feature-list">
+        <div class="feature-item">🎯 AI analyzes your career goal & skill match score</div>
+        <div class="feature-item">🗺️ Personalized week-by-week learning roadmap</div>
+        <div class="feature-item">💼 Internships near your city + WFH options</div>
+        <div class="feature-item">📄 Professional ATS-ready resume in 60 seconds</div>
+        <div class="feature-item">📚 Free course recommendations for your goal</div>
+        <div class="feature-item">🔥 Missing skills gap analysis with fix plan</div>
+      </div>
+
+      <div style="margin-top:32px;padding:20px;background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--p);margin-bottom:8px;">⚡ POWERED BY GROQ + LLAMA 3</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;">World's fastest AI inference. Your career analysis is generated in under 3 seconds — completely free.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function setPref(el, val) {
+  document.querySelectorAll('.radio-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+  document.getElementById('work_pref').value = val;
+}
+</script>
+{% endblock %}

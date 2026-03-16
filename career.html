@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Career Analysis{% endblock %}
+{% block content %}
+<style>
+.career-wrap{padding:36px;max-width:1200px;}
+.role-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:24px;margin-bottom:14px;transition:all .3s;}
+.role-card:hover{border-color:rgba(139,92,246,.35);transform:translateX(4px);}
+.role-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+.role-title{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.role-match{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;}
+.role-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.role-desc{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6;}
+.skills-row{display:flex;flex-wrap:wrap;gap:7px;}
+.score-ring-wrap{display:flex;flex-direction:column;align-items:center;margin-bottom:28px;}
+.score-ring{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center;}
+.score-ring svg{position:absolute;inset:0;transform:rotate(-90deg);}
+.score-inner{position:relative;z-index:1;text-align:center;}
+.score-big{font-family:'Syne',sans-serif;font-size:38px;font-weight:800;}
+.verdict-box{background:rgba(139,92,246,.08);border:1px solid rgba(139,92,246,.2);border-radius:12px;padding:20px;margin-bottom:24px;}
+.next-box{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:12px;padding:20px;margin-bottom:24px;display:flex;gap:14px;align-items:flex-start;}
+.list-item{padding:11px 14px;border-radius:8px;margin-bottom:8px;font-size:13px;display:flex;gap:10px;align-items:flex-start;}
+.list-s{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.15);}
+.list-g{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.15);}
+</style>
+
+<div class="career-wrap">
+  <div class="eyebrow">AI Career Analyzer</div>
+  <h1 class="page-title">Career <span>Analysis</span> for {{ user.name.split()[0] }}</h1>
+  <p class="page-sub">AI analyzes your skills vs your career goal and matches you to real job roles in India.</p>
+
+  <div id="placeholder" style="text-align:center;padding:60px 20px;">
+    <div style="font-size:72px;margin-bottom:16px;">🎯</div>
+    <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">Ready to analyze your career</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;">Goal: <strong style="color:var(--p);">{{ user.career_goal }}</strong> | Skills: {{ user.skills[:60] }}...</div>
+    <button class="btn btn-p" id="analyze-btn" onclick="runAnalysis()" style="font-size:15px;padding:14px 36px;">🔍 Analyze My Career</button>
+  </div>
+
+  <div id="results" style="display:none;" class="anim">
+    <div class="grid2" style="gap:24px;margin-bottom:28px;">
+      <div>
+        <div class="score-ring-wrap">
+          <div class="score-ring">
+            <svg viewBox="0 0 150 150" width="150" height="150">
+              <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="12"/>
+              <circle id="score-circle" cx="75" cy="75" r="62" fill="none" stroke="var(--p)" stroke-width="12" stroke-linecap="round"
+                stroke-dasharray="390" stroke-dashoffset="390"/>
+            </svg>
+            <div class="score-inner">
+              <div class="score-big" id="score-num" style="color:var(--p)">--</div>
+              <div style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;">/100</div>
+            </div>
+          </div>
+          <div style="font-size:14px;font-weight:600;margin-top:10px;color:var(--muted);">Career Readiness Score</div>
+        </div>
+
+        <div class="verdict-box">
+          <div style="font-size:11px;font-weight:700;color:var(--p);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;font-family:'DM Mono',monospace;">AI Verdict</div>
+          <div id="verdict" style="font-size:14px;line-height:1.7;"></div>
+        </div>
+        <div class="next-box">
+          <div style="font-size:24px;flex-shrink:0;">👉</div>
+          <div>
+            <div style="font-size:11px;font-weight:700;color:var(--p4);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;font-family:'DM Mono',monospace;">Next Step</div>
+            <div id="next-step" style="font-size:14px;line-height:1.6;"></div>
+          </div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">✅ Strengths</div>
+          <div id="strengths"></div>
+        </div>
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">⚠️ Skill Gaps</div>
+          <div id="gaps"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;letter-spacing:-.5px;">🎯 Matching Job Roles</div>
+        <div id="roles-list"></div>
+        <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="/roadmap" class="btn btn-p">🗺️ View My Roadmap</a>
+          <a href="/internships" class="btn btn-g">💼 Find Internships</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function runAnalysis() {
+  const btn = document.getElementById('analyze-btn');
+  setLoad(btn, true);
+  try {
+    const d = await post('/api/career');
+    if(d.error){toast('⚠️ AI error — try again','#ef4444');setLoad(btn,false);return;}
+    document.getElementById('placeholder').style.display='none';
+    document.getElementById('results').style.display='block';
+
+    // Score ring animation
+    const s = d.match_score||0;
+    document.getElementById('score-num').textContent = s;
+    const c = s>=80?'var(--p4)':s>=60?'var(--p3)':'var(--p5)';
+    document.getElementById('score-num').style.color = c;
+    document.getElementById('score-circle').style.stroke = c;
+    setTimeout(()=>{
+      const offset = 390*(1 - s/100);
+      const el = document.getElementById('score-circle');
+      el.style.transition = 'stroke-dashoffset 1.2s ease';
+      el.style.strokeDashoffset = offset;
+    },200);
+
+    document.getElementById('verdict').textContent = d.verdict||'';
+    document.getElementById('next-step').textContent = d.next_step||'';
+
+    document.getElementById('strengths').innerHTML = (d.strengths||[]).map(s=>
+      `<div class="list-item list-s"><span style="color:var(--p4);flex-shrink:0;">✓</span>${s}</div>`).join('');
+    document.getElementById('gaps').innerHTML = (d.gaps||[]).map(g=>
+      `<div class="list-item list-g"><span style="color:var(--p5);flex-shrink:0;">✗</span>${g}</div>`).join('');
+
+    document.getElementById('roles-list').innerHTML = (d.job_roles||[]).map(r=>{
+      const mc = r.match>=80?'var(--p4)':r.match>=60?'var(--p3)':'var(--p5)';
+      const demand_color = r.demand==='Very High'?'var(--p4)':r.demand==='High'?'var(--p3)':'var(--muted)';
+      return `<div class="role-card">
+        <div class="role-header">
+          <div>
+            <div class="role-title">${r.title}</div>
+            <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;">
+              <span class="chip chip-g">₹${r.salary}</span>
+              <span class="chip" style="background:rgba(0,0,0,.2);color:${demand_color};border:1px solid ${demand_color}44;">${r.demand} Demand</span>
+            </div>
+          </div>
+          <div class="role-match" style="color:${mc};">${r.match}%</div>
+        </div>
+        <div class="role-desc">${r.description}</div>
+        <div style="margin-bottom:8px;">
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;">YOU HAVE:</div>
+          <div class="skills-row">${(r.your_skills||[]).map(s=>`<span class="chip chip-g">${s}</span>`).join('')}</div>
+        </div>
+        ${r.missing_skills&&r.missing_skills.length?`<div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;">MISSING:</div>
+          <div class="skills-row">${r.missing_skills.map(s=>`<span class="chip chip-r">${s}</span>`).join('')}</div>
+        </div>`:''}
+      </div>`;
+    }).join('');
+    toast('✅ Career analysis complete!','var(--p4)');
+  } catch(e) {
+    toast('Error — check API key in app.py','#ef4444');
+  }
+  setLoad(btn, false);
+}
+</script>
+{% endblock %}

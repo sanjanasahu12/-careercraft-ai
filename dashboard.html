@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<style>
+.dash-wrap{padding:36px;}
+.welcome-card{background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(6,182,212,.08));border:1px solid rgba(139,92,246,.25);border-radius:16px;padding:32px;margin-bottom:28px;display:flex;align-items:center;gap:24px;}
+.avatar{width:72px;height:72px;border-radius:18px;background:linear-gradient(135deg,var(--p),var(--p2));display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0;}
+.welcome-text h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;}
+.welcome-text p{font-size:14px;color:var(--muted);margin-top:6px;}
+.profile-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px;}
+@media(max-width:900px){.quick-actions{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.quick-actions{grid-template-columns:1fr;}}
+.qa-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:24px;text-decoration:none;color:inherit;transition:all .25s;display:flex;flex-direction:column;gap:10px;}
+.qa-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.3);}
+.qa-icon{font-size:32px;}
+.qa-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.qa-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+.qa-arrow{font-size:12px;font-weight:700;margin-top:auto;}
+.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+@media(max-width:600px){.info-grid{grid-template-columns:1fr;}}
+.info-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.info-label{font-size:10px;font-weight:700;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:6px;font-family:'DM Mono',monospace;}
+.info-val{font-size:15px;font-weight:600;}
+</style>
+
+<div class="dash-wrap">
+  <div class="welcome-card anim">
+    <div class="avatar">🎓</div>
+    <div class="welcome-text">
+      <h2>Welcome back, {{ user.name.split()[0] }}! 👋</h2>
+      <p>Your AI-powered career plan is ready. Let's get you hired!</p>
+      <div class="profile-chips">
+        <span class="chip chip-p">{{ user.career_goal }}</span>
+        <span class="chip chip-c">{{ user.branch }}</span>
+        <span class="chip chip-g">{{ user.class_year }}</span>
+        <span class="chip chip-y">{{ user.location }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;letter-spacing:-.5px;">🚀 Your Career Toolkit</div>
+  <div class="quick-actions">
+    {% for icon,title,desc,url,color,tc in [
+      ("🎯","Analyze My Career","See your skill match score and best job roles","career","rgba(139,92,246,.08)","var(--p)"),
+      ("🗺️","View My Roadmap","Week-by-week learning plan with flashcards","roadmap","rgba(6,182,212,.08)","var(--p2)"),
+      ("💼","Find Internships","Near your city or work from home","internships","rgba(16,185,129,.08)","var(--p4)"),
+      ("📄","Build My Resume","AI writes your ATS-ready resume","resume","rgba(245,158,11,.08)","var(--p3)"),
+      ("📚","Free Resources","Courses and videos for your goal","resources","rgba(239,68,68,.08)","var(--p5)"),
+      ("✏️","Edit My Profile","Update your skills and preferences","profile","rgba(139,92,246,.08)","var(--p)"),
+    ] %}
+    <a href="/{{url}}" class="qa-card" style="background:{{color}};" onmouseenter="this.style.borderColor='{{tc}}44'" onmouseleave="this.style.borderColor='var(--border)'">
+      <div class="qa-icon">{{icon}}</div>
+      <div class="qa-title">{{title}}</div>
+      <div class="qa-desc">{{desc}}</div>
+      <div class="qa-arrow" style="color:{{tc}};">Open →</div>
+    </a>
+    {% endfor %}
+  </div>
+
+  <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;letter-spacing:-.5px;">📋 Your Profile Summary</div>
+  <div class="info-grid">
+    {% for label,val in [("Name",user.name),("Career Goal",user.career_goal),("College",user.college or "Not specified"),("Branch",user.branch),("Year",user.class_year),("Location",user.location),("Work Preference",user.work_pref|upper),("Interests",user.interests or "Not specified")] %}
+    <div class="info-card">
+      <div class="info-label">{{label}}</div>
+      <div class="info-val">{{val}}</div>
+    </div>
+    {% endfor %}
+    <div class="info-card" style="grid-column:1/-1;">
+      <div class="info-label">Skills</div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;">
+        {% for s in user.skills.split(',') %}
+        <span class="chip chip-p">{{s.strip()}}</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

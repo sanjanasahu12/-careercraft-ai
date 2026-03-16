@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Learning Roadmap{% endblock %}
+{% block content %}
+<style>
+.rm-wrap{padding:36px;max-width:1200px;}
+.phase-block{margin-bottom:48px;}
+.phase-hdr{display:flex;align-items:center;gap:16px;padding-bottom:16px;border-bottom:2px solid var(--border);margin-bottom:20px;}
+.phase-badge{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:16px;font-weight:800;flex-shrink:0;}
+.phase-info{}
+.phase-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;}
+.phase-weeks{font-size:12px;color:var(--muted);font-family:'DM Mono',monospace;margin-top:3px;}
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+.flashcard{height:210px;perspective:1000px;cursor:pointer;}
+.fc-inner{width:100%;height:100%;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1);border-radius:14px;position:relative;}
+.flashcard.flipped .fc-inner{transform:rotateY(180deg);}
+.fc-front,.fc-back{position:absolute;inset:0;border-radius:14px;padding:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;}
+.fc-front{background:var(--surf);border:1px solid var(--border);justify-content:space-between;}
+.fc-back{background:var(--surf2);border:1px solid rgba(139,92,246,.25);transform:rotateY(180deg);overflow-y:auto;gap:8px;}
+.fc-front:hover{border-color:rgba(139,92,246,.3);}
+.lv-badge{font-size:10px;font-weight:700;padding:3px 9px;border-radius:100px;font-family:'DM Mono',monospace;}
+.lv-b{background:rgba(16,185,129,.12);color:var(--p4);}
+.lv-i{background:rgba(245,158,11,.12);color:var(--p3);}
+.lv-a{background:rgba(239,68,68,.12);color:var(--p5);}
+.res-link{display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(255,255,255,.04);border-radius:7px;text-decoration:none;color:var(--text);font-size:11px;border:1px solid rgba(255,255,255,.06);transition:background .2s;white-space:nowrap;overflow:hidden;}
+.res-link:hover{background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.2);}
+.res-type{font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;font-family:'DM Mono',monospace;flex-shrink:0;}
+.rt-course{background:rgba(6,182,212,.15);color:var(--p2);}
+.rt-docs{background:rgba(245,158,11,.15);color:var(--p3);}
+.rt-video{background:rgba(239,68,68,.15);color:var(--p5);}
+.rt-book{background:rgba(139,92,246,.15);color:var(--p);}
+</style>
+
+<div class="rm-wrap">
+  <div class="eyebrow">Learning Roadmap</div>
+  <h1 class="page-title">Your Personal <span>Learning Map</span></h1>
+  <p class="page-sub">Phase-by-phase plan to become a <strong style="color:var(--p);">{{ user.career_goal }}</strong>. Tap any flashcard to reveal free resources!</p>
+
+  <div id="placeholder" style="text-align:center;padding:60px 20px;">
+    <div style="font-size:72px;margin-bottom:16px;">🗺️</div>
+    <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">Generate your roadmap</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;">AI will create a phase-by-phase learning plan with free resource links</div>
+    <button class="btn btn-p" id="rm-btn" onclick="genRoadmap()" style="font-size:15px;padding:14px 36px;">🗺️ Build My Roadmap</button>
+  </div>
+
+  <div id="rm-content" style="display:none;"></div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const ICONS = {course:'🎓',docs:'📚',video:'▶️',book:'📖'};
+const LV = {Beginner:'lv-b',Intermediate:'lv-i',Advanced:'lv-a'};
+let cardIdx = 0;
+const flipped = {};
+
+function flip(id){
+  const el = document.getElementById('fc-'+id);
+  flipped[id] = !flipped[id];
+  el.classList.toggle('flipped', flipped[id]);
+}
+
+async function genRoadmap(){
+  const btn = document.getElementById('rm-btn');
+  setLoad(btn, true);
+  try {
+    const d = await post('/api/roadmap');
+    if(d.error){toast('⚠️ AI error — try again','#ef4444');setLoad(btn,false);return;}
+    document.getElementById('placeholder').style.display='none';
+    const cont = document.getElementById('rm-content');
+    cont.style.display='block';
+    cont.innerHTML = '';
+    cardIdx = 0;
+
+    (d.phases||[]).forEach((ph,pi)=>{
+      const color = ph.color||'#8b5cf6';
+      const skillChips = (ph.cards||[]).map(c=>`<span class="chip chip-p" style="font-size:10px;">${c.skill}</span>`).join('');
+      let cardsHTML = '';
+      (ph.cards||[]).forEach(card=>{
+        const id = cardIdx++;
+        const lv = LV[card.level]||'lv-b';
+        const resources = (card.resources||[]).map(r=>`
+          <a href="${r.url}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()" class="res-link">
+            <span>${ICONS[r.type]||'🔗'}</span>
+            <span style="flex:1;overflow:hidden;text-overflow:ellipsis;">${r.name}</span>
+            <span class="res-type rt-${r.type||'docs'}">${r.type||'link'}</span>
+          </a>`).join('');
+        cardsHTML += `
+          <div class="flashcard" id="fc-${id}" onclick="flip(${id})">
+            <div class="fc-inner">
+              <div class="fc-front">
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+                    <span class="lv-badge ${lv}">${card.level}</span>
+                    <span style="font-size:16px;">📌</span>
+                  </div>
+                  <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:7px;">${card.skill}</div>
+                  <div style="font-size:12px;color:var(--muted);line-height:1.5;">${card.why||''}</div>
+                  ${card.time?`<div style="margin-top:8px;font-size:10px;font-family:'DM Mono',monospace;color:var(--p);">⏱ ${card.time}</div>`:''}
+                </div>
+                <div style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:4px;">🔄 Tap to see free resources</div>
+              </div>
+              <div class="fc-back">
+                <div style="font-size:10px;font-weight:700;color:var(--p4);letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;">📚 Free Resources</div>
+                ${resources||'<div style="font-size:12px;color:var(--muted);">Search on YouTube / Google</div>'}
+              </div>
+            </div>
+          </div>`;
+      });
+      cont.innerHTML += `
+        <div class="phase-block anim">
+          <div class="phase-hdr">
+            <div class="phase-badge" style="background:${color}22;color:${color};">${ph.emoji||'📌'}</div>
+            <div class="phase-info">
+              <div class="phase-title">Phase ${ph.phase}: ${ph.title}</div>
+              <div class="phase-weeks">⏱ Weeks ${ph.weeks}</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;">${skillChips}</div>
+          </div>
+          <div class="cards-grid">${cardsHTML}</div>
+        </div>`;
+    });
+    toast(`🗺️ Roadmap ready! ${cardIdx} skill cards generated`,'var(--p4)');
+  } catch(e){
+    toast('Error — check API key','#ef4444');
+  }
+  setLoad(btn, false);
+}
+</script>
+{% endblock %}

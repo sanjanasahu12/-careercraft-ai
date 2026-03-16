@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Find Internships{% endblock %}
+{% block content %}
+<style>
+.int-wrap{padding:36px;max-width:1200px;}
+.filter-bar{display:flex;gap:10px;margin-bottom:24px;flex-wrap:wrap;}
+.filter-btn{padding:8px 18px;border-radius:8px;border:1px solid var(--border);background:var(--surf);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;}
+.filter-btn.on{background:rgba(139,92,246,.15);border-color:var(--p);color:var(--p);}
+.int-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;}
+.int-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:24px;transition:all .25s;display:flex;flex-direction:column;gap:12px;}
+.int-card:hover{border-color:rgba(139,92,246,.35);transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.int-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.int-company{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.int-role{font-size:14px;color:var(--muted);margin-top:3px;}
+.match-badge{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;flex-shrink:0;}
+.int-meta{display:flex;flex-wrap:wrap;gap:8px;}
+.int-desc{font-size:13px;color:var(--muted);line-height:1.6;}
+.int-skills{display:flex;flex-wrap:wrap;gap:6px;}
+.apply-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border-radius:10px;background:var(--p);color:#fff;text-decoration:none;font-size:13px;font-weight:700;transition:all .2s;margin-top:auto;font-family:'DM Sans',sans-serif;}
+.apply-btn:hover{background:#7c3aed;transform:translateY(-1px);}
+.wfh-badge{background:rgba(16,185,129,.12);color:var(--p4);border:1px solid rgba(16,185,129,.2);}
+.office-badge{background:rgba(6,182,212,.12);color:var(--p2);border:1px solid rgba(6,182,212,.2);}
+</style>
+
+<div class="int-wrap">
+  <div class="eyebrow">Internship Finder</div>
+  <h1 class="page-title">Find <span>Internships</span> Near You</h1>
+  <p class="page-sub">AI matches internships to your skills — near <strong style="color:var(--p);">{{ user.location }}</strong> or Work From Home.</p>
+
+  <div id="placeholder" style="text-align:center;padding:60px 20px;">
+    <div style="font-size:72px;margin-bottom:16px;">💼</div>
+    <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">Find internships matching your profile</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;">Goal: <strong style="color:var(--p);">{{ user.career_goal }}</strong> | Location: {{ user.location }}</div>
+    <button class="btn btn-p" id="find-btn" onclick="findInternships()" style="font-size:15px;padding:14px 36px;">🔍 Find My Internships</button>
+  </div>
+
+  <div id="results-wrap" style="display:none;">
+    <div class="filter-bar">
+      <button class="filter-btn on" onclick="filter(this,'all')">🌐 All</button>
+      <button class="filter-btn" onclick="filter(this,'WFH')">🏠 Work From Home</button>
+      <button class="filter-btn" onclick="filter(this,'Office')">🏢 Office</button>
+    </div>
+    <div class="int-grid" id="int-grid"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let allInternships = [];
+let currentFilter = 'all';
+
+function filter(btn, type){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  currentFilter = type;
+  renderInternships();
+}
+
+function renderInternships(){
+  const grid = document.getElementById('int-grid');
+  const filtered = currentFilter==='all' ? allInternships : allInternships.filter(i=>i.type===currentFilter);
+  grid.innerHTML = filtered.map(i=>{
+    const mc = i.match>=80?'var(--p4)':i.match>=60?'var(--p3)':'var(--p5)';
+    const typeClass = i.type==='WFH'?'wfh-badge':'office-badge';
+    const typeIcon = i.type==='WFH'?'🏠':'🏢';
+    return `<div class="int-card">
+      <div class="int-top">
+        <div>
+          <div class="int-company">${i.company}</div>
+          <div class="int-role">${i.role}</div>
+        </div>
+        <div class="match-badge" style="color:${mc}">${i.match}%</div>
+      </div>
+      <div class="int-meta">
+        <span class="chip ${typeClass}">${typeIcon} ${i.type}</span>
+        <span class="chip chip-g">💰 ${i.stipend}</span>
+        <span class="chip chip-p">⏱ ${i.duration}</span>
+        ${i.deadline?`<span class="chip chip-y">📅 ${i.deadline}</span>`:''}
+      </div>
+      <div class="int-desc">${i.description}</div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;">Skills Required:</div>
+        <div class="int-skills">${(i.skills_needed||[]).map(s=>`<span class="chip chip-p">${s}</span>`).join('')}</div>
+      </div>
+      <a href="${i.apply_url||'#'}" target="_blank" class="apply-btn">🚀 Apply Now</a>
+    </div>`;
+  }).join('');
+  if(!filtered.length) grid.innerHTML = `<div style="color:var(--muted);font-size:14px;padding:20px;">No internships found for this filter. Try "All".</div>`;
+}
+
+async function findInternships(){
+  const btn = document.getElementById('find-btn');
+  setLoad(btn, true);
+  try {
+    const d = await post('/api/internships');
+    if(d.error){toast('⚠️ AI error — try again','#ef4444');setLoad(btn,false);return;}
+    allInternships = d.internships||[];
+    document.getElementById('placeholder').style.display='none';
+    document.getElementById('results-wrap').style.display='block';
+    renderInternships();
+    toast(`✅ Found ${allInternships.length} internships!`,'var(--p4)');
+  } catch(e){
+    toast('Error — check API key','#ef4444');
+  }
+  setLoad(btn, false);
+}
+</script>
+{% endblock %}

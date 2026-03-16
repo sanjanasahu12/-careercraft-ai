@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}AI Resume Builder{% endblock %}
+{% block content %}
+<style>
+.res-layout{display:grid;grid-template-columns:1fr 1fr;min-height:calc(100vh - 62px);}
+.res-form{padding:36px;border-right:1px solid var(--border);overflow-y:auto;}
+.res-preview{padding:36px;background:var(--surf);overflow-y:auto;position:sticky;top:62px;max-height:calc(100vh - 62px);}
+.section-hdr{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--p);padding:14px 0 8px;border-bottom:1px solid var(--border);margin:16px 0 12px;font-family:'DM Mono',monospace;}
+.preview-frame{background:#fff;border-radius:10px;min-height:600px;overflow:hidden;box-shadow:0 4px 32px rgba(0,0,0,.5);}
+.action-bar{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;}
+@media(max-width:900px){.res-layout{grid-template-columns:1fr;}.res-preview{display:none;}}
+</style>
+
+<div class="res-layout">
+  <div class="res-form">
+    <div class="eyebrow">AI Resume Builder</div>
+    <h1 class="page-title" style="font-size:clamp(22px,3vw,36px);">Build Your <span>ATS Resume</span></h1>
+    <p class="page-sub">AI builds your professional resume. Edit any field and regenerate!</p>
+
+    <div class="section-hdr">👤 Personal Info</div>
+    <div class="grid2" style="gap:12px;">
+      <div class="form-group" style="margin:0;"><label class="form-label">Full Name *</label><input id="r-name" value="{{ user.name }}"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">Email *</label><input id="r-email" placeholder="you@email.com"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">Phone</label><input id="r-phone" placeholder="+91 98765 43210"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">LinkedIn / GitHub</label><input id="r-links" placeholder="linkedin.com/in/yourname"></div>
+    </div>
+
+    <div class="section-hdr">🎓 Education</div>
+    <div class="grid2" style="gap:12px;">
+      <div class="form-group" style="margin:0;"><label class="form-label">College</label><input id="r-college" value="{{ user.college }}"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">Branch</label><input id="r-branch" value="{{ user.branch }}"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">Year / Graduation</label><input id="r-year" value="{{ user.class_year }}"></div>
+      <div class="form-group" style="margin:0;"><label class="form-label">CGPA / Percentage</label><input id="r-cgpa" placeholder="8.5 / 85%"></div>
+    </div>
+
+    <div class="section-hdr">💡 Skills & Goal</div>
+    <div class="form-group"><label class="form-label">Target Role / Career Goal</label><input id="r-goal" value="{{ user.career_goal }}"></div>
+    <div class="form-group"><label class="form-label">Skills (comma separated)</label><textarea id="r-skills" style="min-height:72px;">{{ user.skills }}</textarea></div>
+
+    <div class="section-hdr">🚀 Projects</div>
+    <div class="form-group"><textarea id="r-projects" style="min-height:100px;" placeholder="Project Name: Tech used, what you built, impact/result&#10;E.g. CareerCraft AI: Flask + Groq AI, 200+ users, deployed on PythonAnywhere"></textarea></div>
+
+    <div class="section-hdr">💼 Experience / Internships</div>
+    <div class="form-group"><textarea id="r-exp" style="min-height:90px;" placeholder="Company Name (Month Year - Month Year): What you did, impact&#10;E.g. ML Intern at TechCorp (Jun-Aug 2024): Built recommendation engine, improved CTR by 34%"></textarea></div>
+
+    <div class="section-hdr">🏆 Achievements</div>
+    <div class="form-group"><textarea id="r-ach" style="min-height:72px;" placeholder="Winner - College Hackathon 2024&#10;Published paper in IEEE Conference&#10;Top 10 in national coding competition"></textarea></div>
+
+    <button class="btn btn-p" id="gen-btn" onclick="generateResume()" style="width:100%;justify-content:center;font-size:15px;padding:13px;">
+      ✨ Generate My Resume
+    </button>
+    <div class="action-bar" id="action-bar" style="display:none!important;">
+      <button class="btn btn-g" onclick="generateResume()">🔄 Regenerate</button>
+      <button class="btn btn-s" onclick="downloadResume()">⬇️ Download HTML</button>
+      <button class="btn btn-s" onclick="copyResume()">📋 Copy HTML</button>
+    </div>
+  </div>
+
+  <div class="res-preview">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+      <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;">📄 Resume Preview</div>
+      <div id="preview-actions" style="display:flex;gap:8px;display:none;">
+        <button class="btn btn-s" onclick="downloadResume()" style="padding:7px 14px;font-size:11px;">⬇ Download</button>
+      </div>
+    </div>
+    <div id="preview-placeholder" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:500px;gap:14px;color:var(--muted);">
+      <div style="font-size:64px;">📄</div>
+      <div style="font-size:14px;">Fill the form and click Generate</div>
+    </div>
+    <div class="preview-frame" id="preview-frame" style="display:none;">
+      <iframe id="preview-iframe" style="width:100%;min-height:700px;border:none;"></iframe>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let resumeHTML = '';
+
+async function generateResume(){
+  const btn = document.getElementById('gen-btn');
+  setLoad(btn, true);
+  const payload = {
+    name: document.getElementById('r-name').value,
+    email: document.getElementById('r-email').value,
+    phone: document.getElementById('r-phone').value,
+    links: document.getElementById('r-links').value,
+    college: document.getElementById('r-college').value,
+    branch: document.getElementById('r-branch').value,
+    year: document.getElementById('r-year').value,
+    cgpa: document.getElementById('r-cgpa').value,
+    goal: document.getElementById('r-goal').value,
+    skills: document.getElementById('r-skills').value,
+    projects: document.getElementById('r-projects').value,
+    experience: document.getElementById('r-exp').value,
+    achievements: document.getElementById('r-ach').value,
+  };
+  if(!payload.name){toast('Please enter your name!','#ef4444');setLoad(btn,false);return;}
+  try {
+    const d = await post('/api/resume', payload);
+    resumeHTML = d.html;
+    document.getElementById('preview-placeholder').style.display='none';
+    const frame = document.getElementById('preview-frame');
+    frame.style.display='block';
+    document.getElementById('preview-iframe').srcdoc = resumeHTML;
+    document.getElementById('preview-actions').style.display='flex';
+    document.getElementById('action-bar').style.display='flex!important';
+    toast('✅ Resume generated!','var(--p4)');
+  } catch(e){
+    toast('Error — check API key','#ef4444');
+  }
+  setLoad(btn, false);
+}
+
+function downloadResume(){
+  if(!resumeHTML) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([resumeHTML],{type:'text/html'}));
+  a.download = 'my_resume.html';
+  a.click();
+  toast('📥 Resume downloaded!','var(--p4)');
+}
+
+function copyResume(){
+  navigator.clipboard.writeText(resumeHTML);
+  toast('📋 HTML copied!','var(--p2)');
+}
+</script>
+{% endblock %}

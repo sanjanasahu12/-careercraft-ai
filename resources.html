@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Free Learning Resources{% endblock %}
+{% block content %}
+<style>
+.res-wrap{padding:36px;max-width:1200px;}
+.cat-tabs{display:flex;gap:8px;margin-bottom:28px;flex-wrap:wrap;}
+.cat-tab{padding:9px 18px;border-radius:10px;border:1px solid var(--border);background:var(--surf);color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;display:flex;align-items:center;gap:6px;}
+.cat-tab.on{border-color:var(--p);color:var(--p);background:rgba(139,92,246,.1);}
+.res-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;}
+.res-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:22px;transition:all .25s;display:flex;flex-direction:column;gap:12px;}
+.res-card:hover{border-color:rgba(139,92,246,.3);transform:translateY(-3px);box-shadow:0 12px 36px rgba(0,0,0,.3);}
+.res-platform{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;}
+.res-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;line-height:1.3;}
+.res-desc{font-size:13px;color:var(--muted);line-height:1.5;flex:1;}
+.res-meta{display:flex;gap:8px;flex-wrap:wrap;}
+.stars{color:#f59e0b;font-size:12px;}
+.res-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:8px;text-decoration:none;font-size:12px;font-weight:700;transition:all .2s;font-family:'DM Sans',sans-serif;background:rgba(139,92,246,.12);color:var(--p);border:1px solid rgba(139,92,246,.2);}
+.res-btn:hover{background:var(--p);color:#fff;}
+</style>
+
+<div class="res-wrap">
+  <div class="eyebrow">Free Learning Resources</div>
+  <h1 class="page-title">Learn for <span>Free</span></h1>
+  <p class="page-sub">Curated free courses, videos and docs to help you become a <strong style="color:var(--p);">{{ user.career_goal }}</strong>.</p>
+
+  <div id="placeholder" style="text-align:center;padding:60px 20px;">
+    <div style="font-size:72px;margin-bottom:16px;">📚</div>
+    <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;">Get your free resource list</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px;">AI picks the best free courses and videos for your career goal</div>
+    <button class="btn btn-p" id="res-btn" onclick="getResources()" style="font-size:15px;padding:14px 36px;">📚 Get Free Resources</button>
+  </div>
+
+  <div id="res-content" style="display:none;">
+    <div class="cat-tabs" id="cat-tabs"></div>
+    <div class="res-grid" id="res-grid"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let allCats = [];
+let activeIdx = 0;
+
+const TYPE_COLORS = {
+  'Free Course':'var(--p2)',
+  'Free Video':'var(--p5)',
+  'Free Docs':'var(--p3)',
+  'Free Book':'var(--p)',
+};
+
+function renderCategory(idx){
+  activeIdx = idx;
+  document.querySelectorAll('.cat-tab').forEach((t,i)=>t.classList.toggle('on',i===idx));
+  const cat = allCats[idx];
+  document.getElementById('res-grid').innerHTML = (cat.resources||[]).map(r=>{
+    const stars = '★'.repeat(Math.round(r.rating||4.5))+'☆'.repeat(5-Math.round(r.rating||4.5));
+    const tc = TYPE_COLORS[r.type]||'var(--muted)';
+    return `<div class="res-card">
+      <div>
+        <div class="res-platform" style="color:${tc};margin-bottom:6px;">${cat.emoji||'📚'} ${r.platform}</div>
+        <div class="res-title">${r.title}</div>
+      </div>
+      <div class="res-desc">${r.description}</div>
+      <div class="res-meta">
+        <span class="chip" style="background:${tc}22;color:${tc};border:1px solid ${tc}44;font-size:10px;">${r.type}</span>
+        ${r.duration?`<span class="chip chip-p" style="font-size:10px;">⏱ ${r.duration}</span>`:''}
+        ${r.level?`<span class="chip chip-g" style="font-size:10px;">${r.level}</span>`:''}
+      </div>
+      <div class="stars">${stars} <span style="color:var(--muted);font-size:11px;">${r.rating||4.5}/5</span></div>
+      <a href="${r.url}" target="_blank" class="res-btn">🔗 Access Free →</a>
+    </div>`;
+  }).join('');
+}
+
+async function getResources(){
+  const btn = document.getElementById('res-btn');
+  setLoad(btn, true);
+  try {
+    const d = await post('/api/resources');
+    if(d.error){toast('⚠️ AI error — try again','#ef4444');setLoad(btn,false);return;}
+    allCats = d.categories||[];
+    document.getElementById('placeholder').style.display='none';
+    document.getElementById('res-content').style.display='block';
+
+    const tabs = document.getElementById('cat-tabs');
+    tabs.innerHTML = allCats.map((c,i)=>`<button class="cat-tab${i===0?' on':''}" onclick="renderCategory(${i})">${c.emoji||'📚'} ${c.name}</button>`).join('');
+    renderCategory(0);
+    toast(`✅ ${allCats.reduce((a,c)=>a+(c.resources||[]).length,0)} free resources found!`,'var(--p4)');
+  } catch(e){
+    toast('Error — check API key','#ef4444');
+  }
+  setLoad(btn, false);
+}
+</script>
+{% endblock %}

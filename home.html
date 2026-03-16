@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}From Career Clarity to Real-World Success{% endblock %}
+{% block content %}
+<style>
+.hero{min-height:calc(100vh - 62px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 24px;position:relative;overflow:hidden;}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(139,92,246,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.04) 1px,transparent 1px);background-size:60px 60px;mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,black,transparent);-webkit-mask-image:radial-gradient(ellipse 70% 60% at 50% 40%,black,transparent);}
+.hero-pill{display:inline-flex;align-items:center;gap:8px;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.25);border-radius:100px;padding:6px 18px;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--p);margin-bottom:28px;animation:fadeUp .6s ease both;}
+.hero-pill::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--p);animation:pulse 2s infinite;display:block;}
+.hero-h1{font-family:'Syne',sans-serif;font-size:clamp(40px,7vw,82px);font-weight:800;letter-spacing:-3px;line-height:1.0;margin-bottom:24px;animation:fadeUp .6s .1s ease both;}
+.hero-h1 .grad{background:linear-gradient(135deg,var(--p),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-sub{font-size:17px;color:var(--muted);max-width:520px;line-height:1.7;margin-bottom:40px;animation:fadeUp .6s .2s ease both;}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;animation:fadeUp .6s .3s ease both;}
+.stats{display:flex;gap:52px;justify-content:center;flex-wrap:wrap;padding:48px 24px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);}
+.stat-num{font-family:'Syne',sans-serif;font-size:34px;font-weight:800;color:var(--p);}
+.stat-label{font-size:12px;color:var(--muted);margin-top:4px;}
+.feats{padding:72px 40px;max-width:1100px;margin:0 auto;}
+.feat-title{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;letter-spacing:-1px;text-align:center;margin-bottom:36px;}
+.feat-title span{color:var(--p);}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:900px){.feat-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.feat-grid{grid-template-columns:1fr;}}
+.feat-card{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:26px;cursor:pointer;transition:all .25s;text-decoration:none;color:inherit;display:block;}
+.feat-card:hover{transform:translateY(-5px);box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.feat-icon{font-size:34px;margin-bottom:14px;}
+.feat-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:8px;}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.6;}
+.feat-link{margin-top:14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;transition:gap .2s;}
+.feat-card:hover .feat-link{gap:8px;}
+.how{padding:72px 40px;background:var(--surf);text-align:center;}
+.how-title{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;letter-spacing:-1px;margin-bottom:48px;}
+.how-title span{color:var(--p);}
+.steps{display:flex;justify-content:center;flex-wrap:wrap;gap:0;max-width:900px;margin:0 auto;}
+.step{flex:1;min-width:140px;padding:24px 16px;position:relative;text-align:center;}
+.step:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--p);opacity:.5;}
+.step-num{width:48px;height:48px;border-radius:12px;background:rgba(139,92,246,.15);border:1px solid rgba(139,92,246,.25);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--p);margin:0 auto 12px;}
+.step-label{font-size:13px;font-weight:600;}
+.step-sub{font-size:11px;color:var(--muted);margin-top:4px;}
+</style>
+
+<section class="hero">
+  <div class="hero-grid"></div>
+  <div class="hero-pill">AI-Powered Career Operating System</div>
+  <h1 class="hero-h1">From Career <span class="grad">Clarity</span><br>to Real-World Success</h1>
+  <p class="hero-sub">CareerCraft AI analyzes your profile, matches you to job roles, builds your learning roadmap, finds internships near you, and builds your resume — all in one place.</p>
+  <div class="hero-btns">
+    <a href="/profile" class="btn btn-p" style="font-size:15px;padding:14px 32px;">🚀 Start My Career Journey</a>
+    <a href="#features" class="btn btn-s" style="font-size:15px;padding:14px 32px;">✨ See Features</a>
+  </div>
+</section>
+
+<section class="stats">
+  {% for n,l in [("4 Crore+","Indian Students"),("6 AI","Powered Features"),("100%","Free to Use"),("60s","Career Analysis")] %}
+  <div style="text-align:center;">
+    <div class="stat-num">{{n}}</div>
+    <div class="stat-label">{{l}}</div>
+  </div>
+  {% endfor %}
+</section>
+
+<section class="feats" id="features">
+  <div class="feat-title">Everything you need to <span>get hired</span></div>
+  <div class="feat-grid">
+    {% for icon,name,desc,url,color,tc in [
+      ("🎯","AI Career Analyzer","Matches your skills to real job roles and tells you exactly where you stand.","career","#8b5cf6","var(--p)"),
+      ("🗺️","Visual Roadmap","Phase-by-phase learning plan with flashcards and free resource links.","roadmap","#06b6d4","var(--p2)"),
+      ("💼","Internship Finder","Finds internships near your city or WFH options matching your skills.","internships","#10b981","var(--p4)"),
+      ("📄","AI Resume Builder","Builds and edits a professional ATS-ready resume from your profile.","resume","#f59e0b","var(--p3)"),
+      ("📚","Free Resources","Curated free courses, videos and docs tailored to your career goal.","resources","#ef4444","#ef4444"),
+      ("⚡","Powered by Groq AI","LLaMA 3 AI model — blazing fast, completely free for students.","profile","#8b5cf6","var(--p)")
+    ] %}
+    <a href="/{{url}}" class="feat-card" style="border-color:rgba(0,0,0,0);" onmouseenter="this.style.borderColor='{{color}}44'" onmouseleave="this.style.borderColor='rgba(0,0,0,0)'">
+      <div class="feat-icon">{{icon}}</div>
+      <div class="feat-name">{{name}}</div>
+      <div class="feat-desc">{{desc}}</div>
+      <div class="feat-link" style="color:{{tc}};">Try it →</div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="how">
+  <div class="how-title">How it <span>works</span></div>
+  <div class="steps">
+    {% for n,icon,label,sub in [
+      ("01","📝","Fill Profile","Name, skills, career goal"),
+      ("02","🎯","AI Analysis","Career + job role match"),
+      ("03","🗺️","Get Roadmap","Phase-by-phase plan"),
+      ("04","💼","Find Internships","Near home or WFH"),
+      ("05","📄","Build Resume","AI writes it for you"),
+    ] %}
+    <div class="step">
+      <div class="step-num">{{n}}</div>
+      <div style="font-size:22px;margin-bottom:8px;">{{icon}}</div>
+      <div class="step-label">{{label}}</div>
+      <div class="step-sub">{{sub}}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section style="text-align:center;padding:80px 24px;">
+  <div style="font-family:'Syne',sans-serif;font-size:clamp(28px,5vw,52px);font-weight:800;letter-spacing:-2px;margin-bottom:16px;">
+    Ready to find your <span style="color:var(--p);">dream career?</span>
+  </div>
+  <p style="color:var(--muted);font-size:16px;margin-bottom:36px;">Join thousands of students already using CareerCraft AI</p>
+  <a href="/profile" class="btn btn-p" style="font-size:15px;padding:15px 40px;">🚀 Get Started Free</a>
+</section>
+{% endblock %}
